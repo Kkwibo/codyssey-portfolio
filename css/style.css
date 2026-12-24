@@ -277,12 +277,28 @@ a {
   box-shadow: var(--shadow-card-hover);
 }
 
+.project-card h3 {
+  margin-bottom: var(--space-xs);
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+
+.project-meta {
+  margin-top: var(--space-sm);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 /* 로딩 / 에러 / 빈 상태 메시지 */
 .status {
   grid-column: 1 / -1;
   padding: var(--space-lg) 0;
   color: var(--color-text-muted);
   text-align: center;
+}
+
+.status .button {
+  margin-top: var(--space-sm);
 }
 
 .spinner {

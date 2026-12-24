@@ -142,3 +142,70 @@ contactForm.addEventListener("submit", (event) => {
   renderForm();
   if (firstInvalid) firstInvalid.focus();
 });
+
+// ==================== 7. GitHub API 연동 ====================
+const GITHUB_USER = "Kkwibo";
+const PROJECT_COUNT = 6; // 최근에 수정한 순서로 보여줄 최대 저장소 개수
+const HIDDEN_REPOS = ["test2", "kkkk"]; // 카드로 보여주지 않을 저장소
+const REPOS_URL = `https://api.github.com/users/${GITHUB_USER}/repos?sort=updated&per_page=100`;
+const projectList = document.querySelector("#project-list");
+
+// 상태: status는 "loading" | "success" | "error" | "empty" 중 하나
+let projects = { status: "loading", repos: [] };
+
+// 외부에서 받은 글자가 HTML 태그로 실행되지 않게 바꾼다
+const escapeHtml = (text) => {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+};
+
+const createCard = ({ name, description, language, stargazers_count: stars, html_url: url }) => `
+  <article class="project-card">
+    <h3><a href="${encodeURI(url)}">${escapeHtml(name)}</a></h3>
+    <p>${escapeHtml(description ?? "설명이 없습니다.")}</p>
+    <p class="project-meta">${escapeHtml(language ?? "기타")} · ⭐ ${stars}</p>
+  </article>
+`;
+
+const renderProjects = () => {
+  const { status, repos } = projects;
+  const views = {
+    loading: () => `<div class="status" role="status"><div class="spinner"></div><p>로딩 중...</p></div>`,
+    success: () => repos.map(createCard).join(""),
+    error: () => `
+      <div class="status" role="alert">
+        <p>프로젝트를 불러올 수 없습니다.</p>
+        <button class="button" id="retry-button" type="button">다시 시도</button>
+      </div>`,
+    empty: () => `<p class="status" role="status">표시할 프로젝트가 없습니다.</p>`,
+  };
+  projectList.innerHTML = views[status]();
+};
+
+const loadProjects = async () => {
+  projects = { status: "loading", repos: [] };
+  renderProjects();
+
+  try {
+    const response = await fetch(REPOS_URL);
+    // fetch는 403, 404 응답을 에러로 보지 않으므로 직접 확인한다
+    if (!response.ok) throw new Error(`GitHub API 응답 오류: ${response.status}`);
+    const allRepos = await response.json();
+    const repos = allRepos
+      .filter(({ name }) => !HIDDEN_REPOS.includes(name))
+      .slice(0, PROJECT_COUNT);
+    projects = { status: repos.length > 0 ? "success" : "empty", repos };
+  } catch (error) {
+    console.error(error);
+    projects = { status: "error", repos: [] };
+  }
+  renderProjects();
+};
+
+// 다시 시도 버튼은 나중에 생기므로 부모 요소에서 클릭을 받는다
+projectList.addEventListener("click", (event) => {
+  if (event.target.closest("#retry-button")) loadProjects();
+});
+
+loadProjects();
