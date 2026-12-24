@@ -74,3 +74,19 @@ const renderHeader = () => {
 window.addEventListener("scroll", renderHeader);
 
 renderHeader();
+
+// ==================== 5. 스크롤 애니메이션 ====================
+const FADE_IN_THRESHOLD = 0.2; // 섹션이 20% 이상 보이면 나타난다
+
+const fadeInObserver = new IntersectionObserver((entries) => {
+  entries.forEach(({ isIntersecting, target }) => {
+    if (!isIntersecting) return;
+    target.classList.add("visible");
+    fadeInObserver.unobserve(target); // 한 번 나타난 섹션은 더 관찰하지 않는다
+  });
+}, { threshold: FADE_IN_THRESHOLD });
+
+document.querySelectorAll(".section").forEach((section) => {
+  section.classList.add("fade-in");
+  fadeInObserver.observe(section);
+});
