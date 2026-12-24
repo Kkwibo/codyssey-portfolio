@@ -1,46 +1,68 @@
 // 각 기능은 "이벤트 → 상태 변경 → 화면 업데이트(render)" 순서로 동작한다.
+//
+// 이벤트는 HTML의 onclick 대신 addEventListener로 연결한다.
+// - HTML(구조)과 JS(동작)가 분리되어 유지보수하기 쉽다.
+// - 한 요소에 여러 이벤트 처리를 연결해도 서로 덮어쓰지 않는다.
+// - 페이지가 열릴 때 한 번만 등록하고 render 함수 안에서는 등록하지 않아, 중복 실행을 막는다.
+
+// ==================== 0. 상태 (STATE) ====================
+const THEME_KEY = "theme";
+
+// 화면을 결정하는 값을 한곳에 모은다. 이벤트는 STATE만 바꾸고, render 함수는 STATE만 읽는다.
+const STATE = {
+  isMenuOpen: false,
+  // 저장된 설정이 있으면 불러오고, 없으면 라이트 모드로 시작한다
+  theme: localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light",
+  form: {
+    errors: { name: "", email: "", message: "" }, // 빈 문자열이면 정상
+    isSubmitted: false,
+  },
+  projects: {
+    status: "loading", // "loading" | "success" | "error" | "empty"
+    repos: [],
+  },
+};
 
 // ==================== 1. 햄버거 메뉴 ====================
 const menuToggle = document.querySelector("#menu-toggle");
 const navMenu = document.querySelector("#nav-menu");
 
 const renderMenu = () => {
-  const isOpen = navMenu.classList.contains("active");
+  const isOpen = STATE.isMenuOpen;
+  navMenu.classList.toggle("active", isOpen);
   menuToggle.textContent = isOpen ? "✕" : "☰";
   menuToggle.setAttribute("aria-expanded", String(isOpen));
   menuToggle.setAttribute("aria-label", isOpen ? "메뉴 닫기" : "메뉴 열기");
 };
 
 menuToggle.addEventListener("click", () => {
-  navMenu.classList.toggle("active");
+  STATE.isMenuOpen = !STATE.isMenuOpen;
   renderMenu();
 });
 
 // 메뉴 링크를 누르면 해당 섹션으로 이동하면서 메뉴를 닫는다
 navMenu.querySelectorAll("a").forEach((link) => {
   link.addEventListener("click", () => {
-    navMenu.classList.remove("active");
+    STATE.isMenuOpen = false;
     renderMenu();
   });
 });
 
 // ==================== 2. 다크 모드 ====================
-const THEME_KEY = "theme";
 const themeToggle = document.querySelector("#theme-toggle");
 
-// 저장된 설정이 있으면 불러오고, 없으면 라이트 모드로 시작한다
-let theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
-
 const renderTheme = () => {
-  const isDark = theme === "dark";
-  document.documentElement.dataset.theme = theme;
+  const isDark = STATE.theme === "dark";
+  // CSS의 [data-theme="dark"], .dark 규칙이 색상 변수를 바꾼다
+  document.documentElement.dataset.theme = STATE.theme;
+  document.documentElement.classList.toggle("dark", isDark);
   themeToggle.textContent = isDark ? "☀️" : "🌙";
   themeToggle.setAttribute("aria-label", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
 };
 
 themeToggle.addEventListener("click", () => {
-  theme = theme === "dark" ? "light" : "dark";
-  localStorage.setItem(THEME_KEY, theme);
+  STATE.theme = STATE.theme === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, STATE.theme);
   renderTheme();
 });
 
@@ -97,10 +119,6 @@ const contactForm = document.querySelector("#contact-form");
 const formSuccess = document.querySelector("#form-success");
 const formFields = contactForm.querySelectorAll("input, textarea");
 
-// 상태: 필드별 에러 메시지(빈 문자열이면 정상)와 제출 성공 여부
-const formErrors = { name: "", email: "", message: "" };
-let isSubmitted = false;
-
 const validateField = ({ name, value }) => {
   const text = value.trim();
   if (name === "name" && !text) return "이름을 입력해 주세요.";
@@ -111,8 +129,9 @@ const validateField = ({ name, value }) => {
 };
 
 const renderForm = () => {
+  const { errors, isSubmitted } = STATE.form;
   formFields.forEach((field) => {
-    const error = formErrors[field.name];
+    const error = errors[field.name];
     field.classList.toggle("invalid", error !== "");
     field.setAttribute("aria-invalid", String(error !== ""));
     document.querySelector(`#${field.name}-error`).textContent = error;
@@ -123,8 +142,9 @@ const renderForm = () => {
 // 에러가 표시된 필드는 입력할 때마다 다시 검사한다
 formFields.forEach((field) => {
   field.addEventListener("input", () => {
-    if (formErrors[field.name]) formErrors[field.name] = validateField(field);
-    isSubmitted = false;
+    const { errors } = STATE.form;
+    if (errors[field.name]) errors[field.name] = validateField(field);
+    STATE.form.isSubmitted = false;
     renderForm();
   });
 });
@@ -133,12 +153,12 @@ contactForm.addEventListener("submit", (event) => {
   event.preventDefault(); // 페이지가 새로고침되는 기본 동작을 막는다
 
   formFields.forEach((field) => {
-    formErrors[field.name] = validateField(field);
+    STATE.form.errors[field.name] = validateField(field);
   });
-  const firstInvalid = [...formFields].find((field) => formErrors[field.name]);
+  const firstInvalid = [...formFields].find((field) => STATE.form.errors[field.name]);
 
-  isSubmitted = !firstInvalid;
-  if (isSubmitted) contactForm.reset();
+  STATE.form.isSubmitted = !firstInvalid;
+  if (STATE.form.isSubmitted) contactForm.reset();
   renderForm();
   if (firstInvalid) firstInvalid.focus();
 });
@@ -150,9 +170,6 @@ const HIDDEN_REPOS = ["test2", "kkkk"]; // 카드로 보여주지 않을 저장�
 const REPOS_URL = `https://api.github.com/users/${GITHUB_USER}/repos?sort=updated&per_page=100`;
 const projectList = document.querySelector("#project-list");
 
-// 상태: status는 "loading" | "success" | "error" | "empty" 중 하나
-let projects = { status: "loading", repos: [] };
-
 // 외부에서 받은 글자가 HTML 태그로 실행되지 않게 바꾼다
 const escapeHtml = (text) => {
   const div = document.createElement("div");
@@ -160,6 +177,7 @@ const escapeHtml = (text) => {
   return div.innerHTML;
 };
 
+// 저장소 데이터 1개를 카드 HTML 1개로 바꾼다
 const createCard = ({ name, description, language, stargazers_count: stars, html_url: url }) => `
   <article class="project-card">
     <h3><a href="${encodeURI(url)}">${escapeHtml(name)}</a></h3>
@@ -169,9 +187,10 @@ const createCard = ({ name, description, language, stargazers_count: stars, html
 `;
 
 const renderProjects = () => {
-  const { status, repos } = projects;
+  const { status, repos } = STATE.projects;
   const views = {
     loading: () => `<div class="status" role="status"><div class="spinner"></div><p>로딩 중...</p></div>`,
+    // map: 저장소 배열을 카드 HTML 배열로 변환
     success: () => repos.map(createCard).join(""),
     error: () => `
       <div class="status" role="alert">
@@ -184,7 +203,7 @@ const renderProjects = () => {
 };
 
 const loadProjects = async () => {
-  projects = { status: "loading", repos: [] };
+  STATE.projects = { status: "loading", repos: [] };
   renderProjects();
 
   try {
@@ -192,18 +211,22 @@ const loadProjects = async () => {
     // fetch는 403, 404 응답을 에러로 보지 않으므로 직접 확인한다
     if (!response.ok) throw new Error(`GitHub API 응답 오류: ${response.status}`);
     const allRepos = await response.json();
+    // filter: 숨길 저장소를 제외하고, slice: 최대 개수만 남긴다
     const repos = allRepos
       .filter(({ name }) => !HIDDEN_REPOS.includes(name))
       .slice(0, PROJECT_COUNT);
-    projects = { status: repos.length > 0 ? "success" : "empty", repos };
+    // 응답은 정상이지만 보여줄 저장소가 없으면 에러가 아니라 빈 상태로 처리한다
+    STATE.projects = { status: repos.length > 0 ? "success" : "empty", repos };
   } catch (error) {
+    // 네트워크 끊김, 403(호출 한도 초과) 등 모든 실패가 여기로 모인다
     console.error(error);
-    projects = { status: "error", repos: [] };
+    STATE.projects = { status: "error", repos: [] };
   }
   renderProjects();
 };
 
-// 다시 시도 버튼은 나중에 생기므로 부모 요소에서 클릭을 받는다
+// 이벤트 위임: 다시 시도 버튼은 화면을 그릴 때마다 새로 만들어진다.
+// 버튼마다 이벤트를 다시 등록하지 않도록, 사라지지 않는 부모 요소에 한 번만 등록한다.
 projectList.addEventListener("click", (event) => {
   if (event.target.closest("#retry-button")) loadProjects();
 });

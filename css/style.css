@@ -35,8 +35,9 @@
   --transition: 0.25s ease;
 }
 
-/* 다크 모드: <html data-theme="dark">일 때 적용 */
-[data-theme="dark"] {
+/* 다크 모드: JS가 <html>에 data-theme="dark"와 .dark 클래스를 붙이면 적용 */
+[data-theme="dark"],
+.dark {
   --color-bg: #14191f;
   --color-surface: #1f2730;
   --color-text: #e6ebf0;
