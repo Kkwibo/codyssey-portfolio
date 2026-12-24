@@ -124,6 +124,8 @@ a {
 }
 
 .logo {
+  /* 남는 공간을 차지해 메뉴와 버튼을 오른쪽으로 민다 */
+  margin-right: auto;
   color: var(--color-text);
   font-size: var(--font-size-lg);
   font-weight: 700;
