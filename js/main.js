@@ -62,3 +62,15 @@ scrollTopButton.addEventListener("click", () => {
 });
 
 renderScrollTop();
+
+// ==================== 4. 스크롤 시 헤더 스타일 변경 ====================
+const HEADER_SCROLL_THRESHOLD = 60; // 헤더 배경색이 바뀌는 스크롤 위치(px)
+const header = document.querySelector("#header");
+
+const renderHeader = () => {
+  header.classList.toggle("scrolled", window.scrollY >= HEADER_SCROLL_THRESHOLD);
+};
+
+window.addEventListener("scroll", renderHeader);
+
+renderHeader();
