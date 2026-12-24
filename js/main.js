@@ -90,3 +90,55 @@ document.querySelectorAll(".section").forEach((section) => {
   section.classList.add("fade-in");
   fadeInObserver.observe(section);
 });
+
+// ==================== 6. 폼 검증 ====================
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // 예: name@example.com
+const contactForm = document.querySelector("#contact-form");
+const formSuccess = document.querySelector("#form-success");
+const formFields = contactForm.querySelectorAll("input, textarea");
+
+// 상태: 필드별 에러 메시지(빈 문자열이면 정상)와 제출 성공 여부
+const formErrors = { name: "", email: "", message: "" };
+let isSubmitted = false;
+
+const validateField = ({ name, value }) => {
+  const text = value.trim();
+  if (name === "name" && !text) return "이름을 입력해 주세요.";
+  if (name === "email" && !text) return "이메일을 입력해 주세요.";
+  if (name === "email" && !EMAIL_PATTERN.test(text)) return "이메일 형식이 올바르지 않습니다. 예: name@example.com";
+  if (name === "message" && !text) return "메시지를 입력해 주세요.";
+  return "";
+};
+
+const renderForm = () => {
+  formFields.forEach((field) => {
+    const error = formErrors[field.name];
+    field.classList.toggle("invalid", error !== "");
+    field.setAttribute("aria-invalid", String(error !== ""));
+    document.querySelector(`#${field.name}-error`).textContent = error;
+  });
+  formSuccess.textContent = isSubmitted ? "입력 내용이 확인되었습니다. 감사합니다!" : "";
+};
+
+// 에러가 표시된 필드는 입력할 때마다 다시 검사한다
+formFields.forEach((field) => {
+  field.addEventListener("input", () => {
+    if (formErrors[field.name]) formErrors[field.name] = validateField(field);
+    isSubmitted = false;
+    renderForm();
+  });
+});
+
+contactForm.addEventListener("submit", (event) => {
+  event.preventDefault(); // 페이지가 새로고침되는 기본 동작을 막는다
+
+  formFields.forEach((field) => {
+    formErrors[field.name] = validateField(field);
+  });
+  const firstInvalid = [...formFields].find((field) => formErrors[field.name]);
+
+  isSubmitted = !firstInvalid;
+  if (isSubmitted) contactForm.reset();
+  renderForm();
+  if (firstInvalid) firstInvalid.focus();
+});

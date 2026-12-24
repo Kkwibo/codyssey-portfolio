@@ -54,20 +54,24 @@
 
     <section class="section" id="contact">
       <h2>Contact</h2>
-      <form class="contact-form" id="contact-form">
+      <form class="contact-form" id="contact-form" novalidate>
         <div class="field">
           <label for="name">이름</label>
-          <input type="text" id="name" name="name">
+          <input type="text" id="name" name="name" aria-describedby="name-error">
+          <p class="error-message" id="name-error"></p>
         </div>
         <div class="field">
           <label for="email">이메일</label>
-          <input type="email" id="email" name="email">
+          <input type="email" id="email" name="email" aria-describedby="email-error">
+          <p class="error-message" id="email-error"></p>
         </div>
         <div class="field">
           <label for="message">메시지</label>
-          <textarea id="message" name="message" rows="5"></textarea>
+          <textarea id="message" name="message" rows="5" aria-describedby="message-error"></textarea>
+          <p class="error-message" id="message-error"></p>
         </div>
         <button class="button" type="submit">보내기</button>
+        <p class="success-message" id="form-success" role="status"></p>
       </form>
     </section>
   </main>
